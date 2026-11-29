@@ -210,7 +210,7 @@ See `PROGRESS.md` for the detailed checklist with completion status. Summary:
 - **Phase 1: Foundations** — monorepo, dev tools, FastAPI hello-world, local Postgres ✅
 - **Phase 2: Data Model & Core API** — SQLAlchemy models + Alembic ✅ / Pydantic schemas ✅ / CRUD routers ✅ / seed script ✅ / tests ✅ **(Phase 2 complete)**
 - **Phase 3: AWS Infrastructure** — CDK, Lambda, Aurora, migrations, RDS Proxy (deploy-once learning exercise, DECISION 018) ✅ **(Phase 3 complete)**
-- **Phase 4: Authentication** — Cognito, scoped queries
+- **Phase 4: Authentication** — Cognito user pool ✅ / JWT authorizer / scoped queries
 - **Phase 5: Web Frontend** — Next.js, auth, dashboard, analytics endpoints (where pandas enters)
 - **Phase 6: Bank Connectivity** — Plaid sandbox, transaction sync
 - **Phase 7: Mobile** — Expo, shared API client
@@ -230,7 +230,12 @@ See `PROGRESS.md` for the detailed checklist with completion status. Summary:
 
 **Step 16 is done, so Phase 3 is complete.** RDS Proxy was deployed once from the unmerged `lesson-8-rds-proxy` branch, load-tested, and destroyed. Lambda's concurrency limit of 10 throttled most of a 200-request burst before any request reached the database, and the proxy never needed to multiplex (DECISION 018 outcome). An optional follow-up on that branch: force multiplexing with `max_connections_percent=1`.
 
-The next step is **Phase 4: Cognito authentication** (PROGRESS step 18 onward).
+**Phase 4 has started, and step 18 is done.** `AuthStack` (`BudgetingAuthDev`) has a Cognito user pool with email sign-in and a public app client. It is deployed and stays deployed, because a pool has no idle cost. The settings chosen are in DECISION 004. `app.py` creates the stack, but nothing uses it yet.
+
+The next step is **step 19**, a JWT authorizer on the HTTP API:
+
+- Pass `auth` into `ApiStack`. The authorizer's issuer is the pool's URL and its audience is the app client ID.
+- Replace the stub `get_current_user_id` in `apps/api/app/deps/auth.py`. The new version reads the verified `sub` from the API Gateway request context. It looks up `users.cognito_sub` and creates the user row the first time a `sub` appears (just-in-time provisioning).
 
 Cleanup habit: CDK's helper Lambdas (`CustomVpcRestrictDefaultSG` in `DbStack`, the Trigger provider in `ApiStack`) each leave a `/aws/lambda/...` log group behind on every deploy, with retention set to never expire. Lambda creates the group itself, outside CloudFormation, so `cdk destroy` can't remove it. Delete them in the root console now and then. Bootstrap ECR images also accumulate, at about 240 MB per rebuild.
 

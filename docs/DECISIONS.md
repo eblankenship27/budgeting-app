@@ -62,6 +62,16 @@ Architecture decisions and their reasoning. New decisions append as new entries 
 
 **Alternatives considered:** Auth0, Clerk. Nicer DX, but defeats the "learn AWS" purpose.
 
+**Implementation (step 18, 2026-11-28):** `AuthStack` (`BudgetingAuthDev`) holds the user pool and one app client.
+
+- **Sign-in:** email as the username, self sign-up, emails verified automatically, and account recovery by email only.
+- **Feature plan: ESSENTIALS.** This is the default for new pools. It's free at this app's scale (under 10,000 monthly active users).
+- **Password policy:** a minimum of 15 characters, with digits and symbols required and no case rules. Length matters more than character variety (NIST SP 800-63B).
+- **The app client is public.** It has no secret, because a browser or mobile app can't keep one. It allows the SRP flow, which the frontend will use, and `USER_PASSWORD_AUTH`, kept for CLI testing; remove that one before production. `prevent_user_existence_errors` is on, which is the same principle as returning 404s across tenants. Verified: a wrong password and an unknown email both return the same `NotAuthorizedException`.
+- **No identity pool.** The app never needs AWS credentials in the client.
+- **`removal_policy=DESTROY`**, for dev only. The CDK default is RETAIN, which would leave the pool behind after `cdk destroy`.
+- **The stack stays deployed between sessions.** A user pool has no idle cost, unlike Aurora.
+
 ---
 
 ## 005 — Monorepo with pnpm workspaces

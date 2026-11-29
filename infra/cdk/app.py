@@ -4,7 +4,7 @@ import os
 import aws_cdk as cdk
 
 from stacks.api_stack import ApiStack
-# from stacks.auth_stack import AuthStack
+from stacks.auth_stack import AuthStack
 from stacks.db_stack import DbStack
 
 
@@ -17,7 +17,7 @@ env = cdk.Environment(
 
 db = DbStack(app, "BudgetingDbDev", env=env)
 
-# auth = AuthStack(app, "BudgetingAuthDev", env=env)
+auth = AuthStack(app, "BudgetingAuthDev", env=env)
 
 ApiStack(app, "BudgetingApiDev", env=env, vpc=db.vpc, cluster=db.cluster)
 

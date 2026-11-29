@@ -53,7 +53,9 @@ Legend: ✅ done · ⏳ in progress · ⬜ not started · ⏭ skipped/deferred
 
 ## Phase 4: Authentication
 
-- ⬜ **18.** Cognito User Pool in CDK stack with email signup. App client created.
+- ✅ **18.** Cognito User Pool in CDK stack with email signup. App client created. `AuthStack` (`BudgetingAuthDev`) is deployed and left up, since it has no idle cost. Four template tests cover it: email sign-in, a public client that hides which users exist, deletion with the stack, and the password policy. Verified end to end: sign-up, confirmation, and login with `USER_PASSWORD_AUTH`; both tokens decoded; a wrong password and an unknown email return the same error. The settings chosen are in DECISION 004.
+  - Access tokens carry `client_id`, while ID tokens carry `aud`. Both hold the app client ID, and step 19's authorizer checks it.
+  - In CDK, `require_digits` becomes CloudFormation's `RequireNumbers`. Tests assert on the CloudFormation names.
 - ⬜ **19.** API Gateway validates Cognito JWTs. FastAPI `get_current_user` dependency extracts claims.
 - ⬜ **20.** Add `user_id` foreign key to all models (already done in Phase 2) and scope every query to current user. Security-critical.
 
