@@ -3,13 +3,18 @@ import pytest
 from aws_cdk.assertions import Match, Template
 
 from stacks.api_stack import ApiStack
+from stacks.auth_stack import AuthStack
 from stacks.db_stack import DbStack
 
 @pytest.fixture(scope="module")
 def template() -> Template:
     app = cdk.App()
     db = DbStack(app, "TestDb")
-    return Template.from_stack(ApiStack(app, "TestApi", vpc=db.vpc, cluster=db.cluster))
+    auth = AuthStack(app, "TestAuth")
+    return Template.from_stack(ApiStack(
+        app, "TestApi", vpc=db.vpc, cluster=db.cluster,
+        user_pool=auth.user_pool, user_pool_client=auth.client,
+    ))
 
 def test_lambda_is_a_container_in_the_vpc(template: Template) -> None:
     template.has_resource_properties(
@@ -45,3 +50,11 @@ def test_migrations_run_before_api_updates(template: Template) -> None:
     )
     template.resource_count_is("Custom::Trigger", 1)
     template.has_resource("AWS::Lambda::Function", {"DependsOn": Match.array_with(["Migrate"])})
+    
+def test_every_route_needs_a_cognito_jwt_except_health(template: Template) -> None:
+    template.has_resource_properties(
+        "AWS::ApiGatewayV2::Authorizer",
+        {"AuthorizerType": "JWT", "JwtConfiguration": {"Audience": [Match.any_value()], "Issuer": Match.any_value()}},
+    )
+    template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": "$default", "AuthorizationType": "JWT"})
+    template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": "GET /health", "AuthorizationType": "NONE"})

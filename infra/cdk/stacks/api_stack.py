@@ -2,12 +2,14 @@ from pathlib import Path
 
 import aws_cdk as cdk
 from aws_cdk import aws_apigatewayv2 as apigw
+from aws_cdk import aws_cognito as cognito
 from aws_cdk import aws_ec2 as ec2
 from aws_cdk import aws_ecr_assets as ecr_assets
 from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_logs as logs
 from aws_cdk import aws_rds as rds
 from aws_cdk import triggers
+from aws_cdk.aws_apigatewayv2_authorizers import HttpUserPoolAuthorizer
 from aws_cdk.aws_apigatewayv2_integrations import HttpLambdaIntegration
 from constructs import Construct
 
@@ -22,6 +24,8 @@ class ApiStack(cdk.Stack):
         *,
         vpc: ec2.IVpc,
         cluster: rds.IDatabaseCluster,
+        user_pool: cognito.IUserPool,
+        user_pool_client: cognito.IUserPoolClient,
         **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
@@ -86,10 +90,21 @@ class ApiStack(cdk.Stack):
         migrate = triggers.Trigger(self, "Migrate", handler=migrate_fn, timeout=cdk.Duration.minutes(5))
         migrate.execute_before(self.function)
         
+        integration = HttpLambdaIntegration("LambdaIntegration", self.function)
         api = apigw.HttpApi(
             self,
             "HttpApi",
-            default_integration=HttpLambdaIntegration("LambdaIntegration", self.function),
+            default_integration=integration,
+            default_authorizer=HttpUserPoolAuthorizer(
+                "CognitoAuthorizer", user_pool, user_pool_clients=[user_pool_client],
+            ),
+        )
+        # Public so uptime checks work without a token; /health/db stays behind authorizer.
+        api.add_routes(
+            path="/health",
+            methods=[apigw.HttpMethod.GET],
+            integration=integration,
+            authorizer=apigw.HttpNoneAuthorizer(),
         )
         
         cdk.CfnOutput(self, "ApiUrl", value=api.api_endpoint)
