@@ -9,7 +9,7 @@ from app.config import settings
 from app.db import get_db
 from app.models import User
 
-DEV_USER_EMAIL = "fluffy2578@gmail.com"
+DEV_USER_EMAIL = "dev@example.com"
 
 
 def _get_or_create(db: Session, column: Any, value: str, **fields: str) -> uuid.UUID:

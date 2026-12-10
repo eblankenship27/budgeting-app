@@ -15,7 +15,7 @@ from app.models import (
 
 fake = Faker()
 
-DEV_USER_EMAIL = "fluffy2578@gmail.com"
+DEV_USER_EMAIL = "dev@example.com"
 
 account_types = [
     "checking",

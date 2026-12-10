@@ -150,7 +150,7 @@ budgeting-app/
 - **Node:** LTS via nvm-windows. `.nvmrc` pinned at the repo root.
 - **Docker Desktop** for local Postgres.
 - **AWS region:** us-east-2 (Ohio — close to Boston, fewer outages than us-east-1).
-- **AWS account:** `001945408785`.
+- **AWS account:** `<AWS_ACCOUNT_ID>`.
 - **Budget alert:** created in the Billing console as account root, notification-only (no budget actions — see `PROGRESS.md` step 3 for why). Billing is account-level: IAM users get no access to it until the root user enables "IAM user and role access to billing information", so budget work can't be done from the CLI with these credentials.
 
 ### AWS access model
@@ -168,12 +168,12 @@ The CLI profile in `~/.aws/config` does the exchange automatically:
 
 ```ini
 [profile budgeting-deploy]
-role_arn = arn:aws:iam::001945408785:role/budgeting-app-deploy
+role_arn = arn:aws:iam::<AWS_ACCOUNT_ID>:role/budgeting-app-deploy
 source_profile = default
 region = us-east-2
 
 [profile budgeting-view]
-role_arn = arn:aws:iam::001945408785:role/budgeting-app-viewer
+role_arn = arn:aws:iam::<AWS_ACCOUNT_ID>:role/budgeting-app-viewer
 source_profile = default
 region = us-east-2
 ```
@@ -220,7 +220,7 @@ See `PROGRESS.md` for the detailed checklist with completion status. Summary:
 
 **Phase 2 is complete.** Models + migrations, Pydantic schemas, CRUD routers for all four entities, the `Faker` seed script, and the pytest suite are all done. 37 tests pass; `ruff check`, `ruff format --check`, and `mypy app` are clean.
 
-**Phase 3 has started.** The budget alert (step 3) is in place, the assume-role access model is set up and narrowed (see Environment above), and `cdk bootstrap` has run against `aws://001945408785/us-east-2` — bootstrap stack `CDKToolkit` is `CREATE_COMPLETE` at version 32.
+**Phase 3 has started.** The budget alert (step 3) is in place, the assume-role access model is set up and narrowed (see Environment above), and `cdk bootstrap` has run against `aws://<AWS_ACCOUNT_ID>/us-east-2` — bootstrap stack `CDKToolkit` is `CREATE_COMPLETE` at version 32.
 
 **Step 12 is done and Step 13 is nearly done.** `infra/cdk/` holds a CDK app with two stacks. `ApiStack` is described below. `DbStack` (`BudgetingDbDev`) is a VPC with no NAT gateway and two isolated subnets, plus an Aurora Serverless v2 cluster on Postgres 16.13. It has been deployed, checked against the real account, and destroyed. Five template assertions in `infra/cdk/tests/unit/test_db_stack.py` pin its cost and security settings (DECISION 019). The account was upgraded from the AWS Free plan to the Paid plan, because Free-plan accounts can't create a regular Aurora cluster.
 

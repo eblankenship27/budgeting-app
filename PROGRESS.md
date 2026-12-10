@@ -26,7 +26,7 @@ Legend: ✅ done · ⏳ in progress · ⬜ not started · ⏭ skipped/deferred
 
 ## Phase 3: AWS Infrastructure
 
-- ✅ **12.** `cdk bootstrap` done: `aws://001945408785/us-east-2`, stack `CDKToolkit` at bootstrap version 32, run through the `budgeting-app-deploy` role. Access model narrowed to assume-role only, plus a `budgeting-app-viewer` role (`ViewOnlyAccess`) for inspecting resources (see CLAUDE.md → AWS access model). CDK app created with `cdk init app --language python` in `infra/cdk` (pip venv, `app.py`, `stacks/`).
+- ✅ **12.** `cdk bootstrap` done: `aws://<AWS_ACCOUNT_ID>/us-east-2`, stack `CDKToolkit` at bootstrap version 32, run through the `budgeting-app-deploy` role. Access model narrowed to assume-role only, plus a `budgeting-app-viewer` role (`ViewOnlyAccess`) for inspecting resources (see CLAUDE.md → AWS access model). CDK app created with `cdk init app --language python` in `infra/cdk` (pip venv, `app.py`, `stacks/`).
 - ✅ **13.** **`DbStack` done** (`BudgetingDbDev`, DECISION 019): a VPC with 2 isolated subnets and no NAT gateway, and Aurora Serverless v2 on Postgres 16.13 (min 0 / max 1 ACU, auto-pause after 300 s, encrypted, IAM auth, `RemovalPolicy.DESTROY`). 5 template tests in `infra/cdk/tests/unit/test_db_stack.py`. Deployed, checked with the viewer profile, then destroyed. Problems hit along the way:
   - **Free-plan accounts can't create a regular Aurora cluster** ("you need to set WithExpressConfiguration"). The account was upgraded to the Paid plan.
   - **The engine version had been retired.** 16.6 was gone, so the cluster now uses 16.13.
